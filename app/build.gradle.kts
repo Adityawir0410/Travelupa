@@ -2,6 +2,8 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+
+    id("com.google.gms.google-services") version "4.4.2"
 }
 
 android {
@@ -40,6 +42,18 @@ android {
 }
 
 dependencies {
+
+    // Import Firebase BoM
+    implementation(platform("com.google.firebase:firebase-bom:33.6.0"))
+
+    // Tambahkan dependensi untuk Firebase Auth dan Firestore
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore-ktx")
+
+    // Dependensi tambahan untuk navigasi dan coroutines
+    implementation("androidx.navigation:navigation-compose:2.5.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+
     implementation("io.coil-kt:coil-compose:2.4.0")
 
     implementation("androidx.compose.ui:ui:1.6.0")
