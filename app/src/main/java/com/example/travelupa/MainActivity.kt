@@ -25,7 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-// --- IMPORT PENTING ---
+
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -34,6 +34,7 @@ import coil.request.ImageRequest
 import com.example.travelupa.ui.theme.TravelupaTheme
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -43,9 +44,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         FirebaseApp.initializeApp(this)
 
+        val currentUser = FirebaseAuth.getInstance().currentUser
+
         setContent {
             TravelupaTheme {
-                AppNavigation()
+                AppNavigation(currentUser = currentUser)
             }
         }
     }
@@ -65,9 +68,8 @@ data class TempatWisata(
 )
 
 @Composable
-fun AppNavigation() {
+fun AppNavigation(currentUser: FirebaseUser?) {
     val navController = rememberNavController()
-    val currentUser = FirebaseAuth.getInstance().currentUser
     val startDestination = if (currentUser != null) Screen.RekomendasiTempat.route else Screen.Login.route
 
     NavHost(
@@ -86,7 +88,6 @@ fun AppNavigation() {
                 }
             )
         }
-
         composable(Screen.Register.route) {
             RegisterScreen(
                 onRegisterSuccess = {
@@ -99,10 +100,10 @@ fun AppNavigation() {
                 }
             )
         }
-
         composable(Screen.RekomendasiTempat.route) {
             RekomendasiTempatScreen(
                 onBackToLogin = {
+                    // Fitur Logout
                     FirebaseAuth.getInstance().signOut()
                     navController.navigate(Screen.Login.route) {
                         popUpTo(0)
@@ -212,30 +213,21 @@ fun RegisterScreen(
         Spacer(modifier = Modifier.height(32.dp))
 
         OutlinedTextField(
-            value = email,
-            onValueChange = { email = it },
-            label = { Text("Email") },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+            value = email, onValueChange = { email = it },
+            label = { Text("Email") }, modifier = Modifier.fillMaxWidth(), singleLine = true
         )
         Spacer(modifier = Modifier.height(8.dp))
 
         OutlinedTextField(
-            value = password,
-            onValueChange = { password = it },
-            label = { Text("Password") },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
+            value = password, onValueChange = { password = it },
+            label = { Text("Password") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
             visualTransformation = PasswordVisualTransformation()
         )
         Spacer(modifier = Modifier.height(8.dp))
 
         OutlinedTextField(
-            value = confirmPassword,
-            onValueChange = { confirmPassword = it },
-            label = { Text("Konfirmasi Password") },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
+            value = confirmPassword, onValueChange = { confirmPassword = it },
+            label = { Text("Konfirmasi Password") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
             visualTransformation = PasswordVisualTransformation()
         )
         Spacer(modifier = Modifier.height(16.dp))
