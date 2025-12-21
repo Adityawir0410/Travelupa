@@ -1,9 +1,7 @@
 package com.example.travelupa
 
-import android.content.Context
 import android.net.Uri
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -27,11 +25,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-// --- IMPORT UNTUK NAVIGASI (BAB 5 LANGKAH 7) ---
+// --- IMPORT PENTING ---
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-// --- IMPORT UNTUK GAMBAR & FIREBASE ---
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import com.example.travelupa.ui.theme.TravelupaTheme
@@ -53,10 +50,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
 sealed class Screen(val route: String) {
     object Login : Screen("login")
+    object Register : Screen("register")
     object RekomendasiTempat : Screen("rekomendasi_tempat")
 }
+
 data class TempatWisata(
     val nama: String = "",
     val deskripsi: String = "",
@@ -80,23 +80,44 @@ fun AppNavigation() {
                     navController.navigate(Screen.RekomendasiTempat.route) {
                         popUpTo(Screen.Login.route) { inclusive = true }
                     }
+                },
+                onNavigateToRegister = {
+                    navController.navigate(Screen.Register.route)
                 }
             )
         }
+
+        composable(Screen.Register.route) {
+            RegisterScreen(
+                onRegisterSuccess = {
+                    navController.navigate(Screen.RekomendasiTempat.route) {
+                        popUpTo(Screen.Login.route) { inclusive = true }
+                    }
+                },
+                onBackToLogin = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
         composable(Screen.RekomendasiTempat.route) {
             RekomendasiTempatScreen(
                 onBackToLogin = {
                     FirebaseAuth.getInstance().signOut()
                     navController.navigate(Screen.Login.route) {
-                        popUpTo(Screen.RekomendasiTempat.route) { inclusive = true }
+                        popUpTo(0)
                     }
                 }
             )
         }
     }
 }
+
 @Composable
-fun LoginScreen(onLoginSuccess: () -> Unit) {
+fun LoginScreen(
+    onLoginSuccess: () -> Unit,
+    onNavigateToRegister: () -> Unit
+) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -130,29 +151,37 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
         )
         Spacer(modifier = Modifier.height(16.dp))
 
-        Button(
-            onClick = {
-                if (email.isBlank() || password.isBlank()) {
-                    errorMessage = "Mohon isi email dan password"
-                    return@Button
-                }
-                isLoading = true
-                coroutineScope.launch {
-                    try {
-                        FirebaseAuth.getInstance().signInWithEmailAndPassword(email, password).await()
-                        isLoading = false
-                        onLoginSuccess()
-                    } catch (e: Exception) {
-                        isLoading = false
-                        errorMessage = "Login gagal: ${e.localizedMessage}"
+        if (isLoading) {
+            CircularProgressIndicator(modifier = Modifier.size(48.dp))
+        } else {
+            Button(
+                onClick = {
+                    if (email.isNotBlank() && password.isNotBlank()) {
+                        isLoading = true
+                        coroutineScope.launch {
+                            try {
+                                FirebaseAuth.getInstance().signInWithEmailAndPassword(email, password).await()
+                                isLoading = false
+                                onLoginSuccess()
+                            } catch (e: Exception) {
+                                isLoading = false
+                                errorMessage = "Login gagal: ${e.localizedMessage}"
+                            }
+                        }
+                    } else {
+                        errorMessage = "Mohon isi email dan password"
                     }
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !isLoading
-        ) {
-            if (isLoading) CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp))
-            else Text("Masuk")
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Masuk")
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            TextButton(onClick = onNavigateToRegister) {
+                Text("Belum punya akun? Daftar di sini")
+            }
         }
 
         errorMessage?.let {
@@ -161,6 +190,100 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
         }
     }
 }
+
+@Composable
+fun RegisterScreen(
+    onRegisterSuccess: () -> Unit,
+    onBackToLogin: () -> Unit
+) {
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var isLoading by remember { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(text = "Daftar Akun Baru", style = MaterialTheme.typography.h4)
+        Spacer(modifier = Modifier.height(32.dp))
+
+        OutlinedTextField(
+            value = email,
+            onValueChange = { email = it },
+            label = { Text("Email") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+
+        OutlinedTextField(
+            value = password,
+            onValueChange = { password = it },
+            label = { Text("Password") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation()
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+
+        OutlinedTextField(
+            value = confirmPassword,
+            onValueChange = { confirmPassword = it },
+            label = { Text("Konfirmasi Password") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation()
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+
+        if (isLoading) {
+            CircularProgressIndicator()
+        } else {
+            Button(
+                onClick = {
+                    if (email.isNotBlank() && password.isNotBlank()) {
+                        if (password == confirmPassword) {
+                            isLoading = true
+                            coroutineScope.launch {
+                                try {
+                                    FirebaseAuth.getInstance().createUserWithEmailAndPassword(email, password).await()
+                                    isLoading = false
+                                    onRegisterSuccess()
+                                } catch (e: Exception) {
+                                    isLoading = false
+                                    errorMessage = "Daftar gagal: ${e.localizedMessage}"
+                                }
+                            }
+                        } else {
+                            errorMessage = "Password tidak sama!"
+                        }
+                    } else {
+                        errorMessage = "Mohon isi semua data"
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Daftar")
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            TextButton(onClick = onBackToLogin) {
+                Text("Sudah punya akun? Login")
+            }
+        }
+
+        errorMessage?.let {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(text = it, color = Color.Red)
+        }
+    }
+}
+
 @Composable
 fun RekomendasiTempatScreen(onBackToLogin: () -> Unit) {
     val firestore = FirebaseFirestore.getInstance()
@@ -227,6 +350,7 @@ fun RekomendasiTempatScreen(onBackToLogin: () -> Unit) {
         )
     }
 }
+
 @Composable
 fun TempatItemEditable(tempat: TempatWisata, onDelete: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
@@ -236,7 +360,6 @@ fun TempatItemEditable(tempat: TempatWisata, onDelete: () -> Unit) {
         elevation = 4.dp
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            // Logika menampilkan gambar
             val painter = if (tempat.gambarResId != null) {
                 painterResource(id = tempat.gambarResId)
             } else if (tempat.gambarUriString != null) {
@@ -286,6 +409,7 @@ fun TempatItemEditable(tempat: TempatWisata, onDelete: () -> Unit) {
         }
     }
 }
+
 @Composable
 fun TambahTempatWisataDialog(
     onDismiss: () -> Unit,
