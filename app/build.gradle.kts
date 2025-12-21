@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 
     id("com.google.gms.google-services") version "4.4.2"
+    id("kotlin-kapt") // <--- TAMBAHKAN INI (WAJIB UNTUK ROOM)
 }
 
 android {
@@ -42,6 +43,23 @@ android {
 }
 
 dependencies {
+    // [BAB 9] CameraX & Accompanist
+    val camerax_version = "1.2.3"
+    implementation("androidx.camera:camera-core:$camerax_version")
+    implementation("androidx.camera:camera-camera2:$camerax_version")
+    implementation("androidx.camera:camera-lifecycle:$camerax_version")
+    implementation("androidx.camera:camera-view:$camerax_version")
+    implementation("androidx.camera:camera-extensions:$camerax_version")
+
+    // Untuk Grid Layout di Galeri
+    implementation("androidx.compose.foundation:foundation:1.5.0")
+
+    // TAMBAHKAN LIBRARY ROOM INI:
+    val room_version = "2.6.1"
+    implementation("androidx.room:room-runtime:$room_version")
+    implementation("androidx.room:room-ktx:$room_version")
+    kapt("androidx.room:room-compiler:$room_version")
+
 
     implementation(platform("com.google.firebase:firebase-bom:33.6.0"))
 
